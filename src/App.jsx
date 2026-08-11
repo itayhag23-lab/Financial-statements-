@@ -21,6 +21,13 @@ import TopNav from './components/nav/TopNav';
 import { C, FONTS } from './brand/theme';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { page } from './lib/analytics';
+// Vercel Web Analytics — a second, independent traffic counter alongside
+// PostHog. PostHog only reports when REACT_APP_POSTHOG_KEY is configured, so
+// this keeps basic pageview/visitor numbers available regardless. It injects
+// `/_vercel/insights/script.js` (same-origin, so the CSP in vercel.json needs
+// no new allowances) on mount and auto-tracks SPA route changes itself; the
+// component renders nothing and no-ops during the build-time prerender.
+import { Analytics } from '@vercel/analytics/react';
 
 const FinancialModelBuilder = lazy(() => import('./FinancialModelBuilder'));
 const SharedReport           = lazy(() => import('./pages/SharedReport'));
@@ -124,6 +131,7 @@ export default function App() {
   return (
     <AuthProvider>
       <PageTracker />
+      <Analytics />
       <PostAuthRedirect />
       <Routes>
         <Route path="/"           element={<HomeRoute />} />
