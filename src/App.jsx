@@ -21,6 +21,7 @@ import TopNav from './components/nav/TopNav';
 import { C, FONTS } from './brand/theme';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { page } from './lib/analytics';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 
 const FinancialModelBuilder = lazy(() => import('./FinancialModelBuilder'));
 const SharedReport           = lazy(() => import('./pages/SharedReport'));
@@ -142,6 +143,7 @@ export default function App() {
         <Route path="/terms"      element={<TermsPage />} />
         <Route path="*"           element={<Navigate to="/" replace />} />
       </Routes>
+      <SpeedInsights />
     </AuthProvider>
   );
 }
