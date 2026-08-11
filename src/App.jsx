@@ -22,6 +22,7 @@ import { C, FONTS } from './brand/theme';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { page } from './lib/analytics';
 import { SpeedInsights } from '@vercel/speed-insights/react';
+import { Analytics } from '@vercel/analytics/react';
 
 const FinancialModelBuilder = lazy(() => import('./FinancialModelBuilder'));
 const SharedReport           = lazy(() => import('./pages/SharedReport'));
@@ -144,6 +145,7 @@ export default function App() {
         <Route path="*"           element={<Navigate to="/" replace />} />
       </Routes>
       <SpeedInsights />
+      <Analytics />
     </AuthProvider>
   );
 }
