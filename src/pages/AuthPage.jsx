@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Mail, Lock, ArrowRight, Eye, EyeOff, Sparkles } from 'lucide-react';
 import { FONTS } from '../brand/theme';
 import { Logo } from '../brand/Logo';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -81,7 +81,12 @@ function friendlyError(msg = '') {
 export default function AuthPage() {
   const navigate  = useNavigate();
   const user      = useAuth();
-  const [mode, setMode]           = useState('signin'); // 'signin' | 'signup'
+  const [params]  = useSearchParams();
+  // Every marketing CTA reads "Build your model free" / "Get started free", so
+  // landing on a "Welcome back" sign-in form is a mismatch that costs signups.
+  // Those links carry ?mode=signup; a bare /auth still defaults to sign-in for
+  // returning users hitting a bookmark.
+  const [mode, setMode]           = useState(params.get('mode') === 'signup' ? 'signup' : 'signin');
   const [email, setEmail]         = useState('');
   const [password, setPassword]   = useState('');
   const [showPass, setShowPass]   = useState(false);
@@ -240,13 +245,29 @@ export default function AuthPage() {
           </div>
         </div>
 
-        {/* Continue without signing in */}
-        <div style={{ textAlign: 'center', marginTop: 20 }}>
-          <Link to="/app?new=manual" style={{ ...body, fontSize: 13, color: P.muted, textDecoration: 'none', borderBottom: '1px solid rgba(255,255,255,0.1)', paddingBottom: 1 }}>
-            Continue without signing in →
+        {/* Try-before-signup. In a category where people are wary of handing
+            their financials to an AI, letting them build a model with no
+            account is the strongest thing on this page — so it gets a real
+            button rather than grey 13px text under the card. */}
+        <div style={{ marginTop: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
+            <div style={{ flex: 1, height: 1, background: P.border }} />
+            <span style={{ ...body, fontSize: 12, color: P.muted }}>or skip the account</span>
+            <div style={{ flex: 1, height: 1, background: P.border }} />
+          </div>
+          <Link
+            to="/app?new=manual"
+            style={{
+              ...body, width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+              background: P.accentSoft, border: `1px solid ${P.accentBorder}`, borderRadius: 10,
+              padding: '13px 16px', fontSize: 14.5, fontWeight: 600, color: P.accent,
+              textDecoration: 'none', boxSizing: 'border-box',
+            }}
+          >
+            <Sparkles size={15} /> Build a model without an account
           </Link>
-          <div style={{ ...body, fontSize: 11, color: 'rgba(248,250,252,0.2)', marginTop: 6 }}>
-            Models will only be saved in this browser
+          <div style={{ ...body, fontSize: 12, color: P.ink2, marginTop: 10, textAlign: 'center' }}>
+            No email required · saved in this browser until you sign up
           </div>
         </div>
       </div>

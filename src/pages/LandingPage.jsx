@@ -5,6 +5,7 @@ import {
   ArrowRight, Check, Zap, Link2,
   FileSpreadsheet, Upload,
   GraduationCap, TrendingUp, Scale, Droplets,
+  Menu, X, Mail, BookOpen, ChevronDown,
 } from 'lucide-react';
 import { FONTS } from '../brand/theme';
 import { Logo } from '../brand/Logo';
@@ -14,7 +15,7 @@ import { capture } from '../lib/analytics';
 // paint. Split it out so the landing page's initial JS is that much lighter on
 // mobile; it hydrates in when the user scrolls near it.
 const ContactForm = React.lazy(() => import('../components/ContactForm'));
-import { PRICING, PRO_FEATURES } from '../lib/subscription';
+import { PRICING, PRO_FEATURES, FREE_AI_CREDITS } from '../lib/subscription';
 
 // Detects viewport width for truly responsive inline styles.
 // Starts as `false` (desktop) so the first client render matches the
@@ -55,14 +56,19 @@ function Reveal({ children, delay = 0, style = {}, className = '' }) {
   );
 }
 
-// Counts from 0 to `end` when the element scrolls into view.
+// Counts from 0 to `end` when the element scrolls into view. Renders `end`
+// on first paint (not 0) so the prerendered HTML search engines and social
+// previews see — and the pre-hydration client render, which must match it —
+// carry the real numbers; the client then resets to 0 once mounted so
+// visitors still see the count-up.
 function CountUp({ end, prefix = '', suffix = '' }) {
   const ref = React.useRef(null);
-  const [val, setVal] = React.useState(0);
+  const [val, setVal] = React.useState(end);
   const [started, setStarted] = React.useState(false);
   React.useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    setVal(0);
     const obs = new IntersectionObserver(([e]) => {
       if (e.isIntersecting) { setStarted(true); obs.disconnect(); }
     }, { threshold: 0.6 });
@@ -195,7 +201,7 @@ function Spark({ data, color, w = 56, h = 24 }) {
 
 // ── High-fidelity dashboard mock — dark app window presented as a product
 // screenshot on the light hero (neutral shadow, no glow). ───────────────────
-function DashboardMock() {
+function DashboardMock({ mob = false }) {
   const periods   = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
   const revenue   = [840, 920, 1050, 1180, 1340, 1520];
   const netIncome = [92, 128, 158, 201, 254, 320];
@@ -221,7 +227,7 @@ function DashboardMock() {
   ];
 
   return (
-    <div style={{
+    <div className="koala-mock" style={{
       background: P.bgDarkCard,
       borderRadius: 16,
       overflow: 'hidden',
@@ -237,27 +243,31 @@ function DashboardMock() {
           <div style={{ width: 11, height: 11, borderRadius: '50%', background: '#FEBC2E' }} />
           <div style={{ width: 11, height: 11, borderRadius: '50%', background: '#28C840' }} />
         </div>
-        <div style={{ ...body, fontSize: 12, color: '#94A3B8', marginLeft: 8, flex: 1 }}>
-          Acme Corp · Financial Model · FY 2025-2026
+        <div style={{ ...body, fontSize: mob ? 10.5 : 12, color: '#94A3B8', marginLeft: 8, flex: 1, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+          {mob ? 'Acme Corp · FY 2025-26' : 'Acme Corp · Financial Model · FY 2025-2026'}
         </div>
-        <div style={{ display: 'flex', gap: 6 }}>
+        <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
           {['Base', 'Optimistic', 'Stress'].map((s, i) => (
             <span key={s} style={{ ...body, fontSize: 10, padding: '3px 9px', borderRadius: 5, background: i === 0 ? P.accent : 'rgba(255,255,255,0.07)', color: i === 0 ? P.bgDark : '#94A3B8', fontWeight: i === 0 ? 700 : 400, cursor: 'default' }}>{s}</span>
           ))}
         </div>
       </div>
 
-      {/* Tab bar */}
-      <div style={{ background: 'rgba(255,255,255,0.02)', padding: '0 18px', display: 'flex', borderBottom: `1px solid ${P.borderDark}` }}>
+      {/* Tab bar — scrolls horizontally on phones rather than wrapping */}
+      <div className="koala-hscroll" style={{ background: 'rgba(255,255,255,0.02)', padding: `0 ${mob ? 12 : 18}px`, display: 'flex', borderBottom: `1px solid ${P.borderDark}`, overflowX: mob ? 'auto' : 'visible' }}>
         {['Income Statement', 'Cash Flow', 'Balance Sheet', 'Analytics'].map((t, i) => (
-          <div key={t} style={{ ...body, fontSize: 12, padding: '10px 14px', color: i === 0 ? P.accent : '#94A3B8', fontWeight: i === 0 ? 600 : 400, borderBottom: `2px solid ${i === 0 ? P.accent : 'transparent'}`, cursor: 'default', whiteSpace: 'nowrap' }}>{t}</div>
+          <div key={t} style={{ ...body, fontSize: mob ? 11.5 : 12, padding: mob ? '10px 10px' : '10px 14px', color: i === 0 ? P.accent : '#94A3B8', fontWeight: i === 0 ? 600 : 400, borderBottom: `2px solid ${i === 0 ? P.accent : 'transparent'}`, cursor: 'default', whiteSpace: 'nowrap' }}>{t}</div>
         ))}
       </div>
 
-      {/* KPI tiles */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', borderBottom: `1px solid ${P.borderDark}` }}>
+      {/* KPI tiles — 4-up on desktop, 2x2 on phones */}
+      <div style={{ display: 'grid', gridTemplateColumns: mob ? 'repeat(2,1fr)' : 'repeat(4,1fr)', borderBottom: `1px solid ${P.borderDark}` }}>
         {kpis.map(({ label, value, change, spk, sc }, i) => (
-          <div key={label} style={{ padding: '13px 16px', borderRight: i < 3 ? `1px solid ${P.borderDark}` : 'none' }}>
+          <div key={label} style={{
+            padding: mob ? '11px 13px' : '13px 16px',
+            borderRight: mob ? (i % 2 === 0 ? `1px solid ${P.borderDark}` : 'none') : (i < 3 ? `1px solid ${P.borderDark}` : 'none'),
+            borderTop: mob && i >= 2 ? `1px solid ${P.borderDark}` : 'none',
+          }}>
             <div style={{ ...body, fontSize: 9.5, color: '#94A3B8', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 6 }}>{label}</div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
               <div>
@@ -298,20 +308,22 @@ function DashboardMock() {
         </div>
       </div>
 
-      {/* Data table */}
-      <div>
-        <div style={{ display: 'flex', padding: '7px 18px', background: 'rgba(255,255,255,0.02)', borderBottom: `1px solid ${P.borderDark}` }}>
-          <div style={{ flex: 1, ...body, fontSize: 9.5, color: '#94A3B8', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Line item</div>
-          {['Q1 25', 'Q2 25', 'Q3 25', 'Q4 25'].map(q => <div key={q} style={{ width: 78, textAlign: 'right', ...body, fontSize: 9.5, color: '#94A3B8', letterSpacing: '0.05em' }}>{q}</div>)}
-        </div>
-        {rows.map(({ label, q, bold, accent: rowAccent }) => (
-          <div key={label} style={{ display: 'flex', padding: `${bold ? 7 : 5}px 18px`, background: bold ? 'rgba(255,255,255,0.02)' : 'transparent', borderBottom: `1px solid ${P.borderDark}` }}>
-            <div style={{ flex: 1, ...body, fontSize: 11, color: bold ? (rowAccent === P.blue ? P.blue : rowAccent ? P.accent : '#94A3B8') : '#94A3B8', fontWeight: bold ? 600 : 400 }}>{label}</div>
-            {q.map((v, vi) => (
-              <div key={vi} style={{ width: 78, textAlign: 'right', ...mono, fontSize: 11, color: v.startsWith('(') ? P.red : bold ? (rowAccent === P.blue ? P.blue : rowAccent ? P.accent : '#F1F5F9') : '#94A3B8', fontWeight: bold ? 600 : 400 }}>{v}</div>
-            ))}
+      {/* Data table — swipes horizontally on phones instead of being dropped */}
+      <div className="koala-hscroll" style={{ overflowX: mob ? 'auto' : 'visible' }}>
+        <div style={{ minWidth: mob ? 460 : 0 }}>
+          <div style={{ display: 'flex', padding: '7px 18px', background: 'rgba(255,255,255,0.02)', borderBottom: `1px solid ${P.borderDark}` }}>
+            <div style={{ flex: 1, ...body, fontSize: 9.5, color: '#94A3B8', letterSpacing: '0.08em', textTransform: 'uppercase' }}>Line item</div>
+            {['Q1 25', 'Q2 25', 'Q3 25', 'Q4 25'].map(q => <div key={q} style={{ width: 78, flexShrink: 0, textAlign: 'right', ...body, fontSize: 9.5, color: '#94A3B8', letterSpacing: '0.05em' }}>{q}</div>)}
           </div>
-        ))}
+          {rows.map(({ label, q, bold, accent: rowAccent }) => (
+            <div key={label} style={{ display: 'flex', padding: `${bold ? 7 : 5}px 18px`, background: bold ? 'rgba(255,255,255,0.02)' : 'transparent', borderBottom: `1px solid ${P.borderDark}` }}>
+              <div style={{ flex: 1, ...body, fontSize: 11, whiteSpace: 'nowrap', color: bold ? (rowAccent === P.blue ? P.blue : rowAccent ? P.accent : '#94A3B8') : '#94A3B8', fontWeight: bold ? 600 : 400 }}>{label}</div>
+              {q.map((v, vi) => (
+                <div key={vi} style={{ width: 78, flexShrink: 0, textAlign: 'right', ...mono, fontSize: 11, color: v.startsWith('(') ? P.red : bold ? (rowAccent === P.blue ? P.blue : rowAccent ? P.accent : '#F1F5F9') : '#94A3B8', fontWeight: bold ? 600 : 400 }}>{v}</div>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
 
       {/* AI bar */}
@@ -495,11 +507,11 @@ const FEATURES = [
     body: 'Describe your business in plain English. Our AI generates a validated, sector-calibrated 3-statement model with realistic assumptions. No spreadsheet, no accounting data required.' },
   { title: 'Dynamic Multi-Scenario Architecture', tag: null, visual: <ScenarioFanVisual />,
     body: 'Base, Optimistic, and Stress scenarios run simultaneously and stay fully linked. Pressure-test your downside without rebuilding: toggle and compare in real time.' },
-  { title: 'Conversational What-If Analysis', tag: 'Exclusive', visual: <WhatIfDiffVisual />,
+  { title: 'Conversational What-If Analysis', tag: null, visual: <WhatIfDiffVisual />,
     body: '"What if we expand headcount 30% in Q3?" The AI proposes exact line-item changes with a diff preview. Apply or discard, with full undo history included.' },
   { title: 'Automated 3-Statement Integration', tag: null, visual: <LinkageFlowVisual />,
     body: 'Every assumption flows automatically through Income Statement → Cash Flow → Balance Sheet. No manual reconciliation, no broken links, no version chaos.' },
-  { title: 'Investor-Ready Live Reports', tag: 'Exclusive', visual: <LiveReportVisual />,
+  { title: 'Investor-Ready Live Reports', tag: null, visual: <LiveReportVisual />,
     body: 'Share a live, interactive report, not a dead PDF. Your investors and board explore the numbers themselves, drilldown and all. One-click pitch one-pager included.' },
   { title: 'Institutional Benchmarking', tag: null, visual: <BenchmarkVisual />,
     body: 'Compare your margins, growth rates, and unit economics against sector data across 17+ industries. Anchor your plan in reality before walking into the boardroom.' },
@@ -539,13 +551,62 @@ function FeatureCard({ title, body: text, tag, visual, mob }) {
   );
 }
 
+// ── FAQ — the objections most likely to stall a signup for a product that
+// asks people to hand over their financials to an AI. ──────────────────────
+const FAQ_ITEMS = [
+  { q: 'Is my financial data private?',
+    a: 'Yes. Your models are encrypted in transit and at rest, tied to your account, and never used to train AI models or shared with anyone else. You can delete your data at any time from account settings.' },
+  { q: "Is the AI's output accurate?",
+    a: "The AI seeds your model with sector-calibrated assumptions based on the business description you give it, not a guess pulled from thin air. It's a fast, reasonable starting point, not a substitute for your own judgment: every number is fully editable, and the model stays a normal spreadsheet-style model underneath." },
+  { q: 'Can I edit assumptions the AI got wrong?',
+    a: "Yes, every cell and every assumption. Nothing is locked. You can override any line by hand, or describe the change in plain English and let the AI apply it with a diff preview before it touches your model." },
+  { q: 'Do investors accept AI-built models?',
+    a: 'Investors care about the numbers and the reasoning behind them, not which tool built the spreadsheet. Koala models are fully-linked, standard 3-statement models you can inspect line by line, export to Excel, or share as a live report — the same format investors already expect.' },
+];
+
+function FaqItem({ q, a }) {
+  return (
+    <details className="koala-faq" style={{ borderBottom: `1px solid ${P.border}`, padding: '18px 0' }}>
+      <summary style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, cursor: 'pointer', listStyle: 'none', ...disp, fontSize: 16.5, fontWeight: 700, color: P.ink, letterSpacing: '-0.01em' }}>
+        {q}
+        <ChevronDown size={18} color={P.muted} className="koala-faq-chev" style={{ flexShrink: 0, transition: 'transform 200ms ease' }} />
+      </summary>
+      <p style={{ ...body, fontSize: 15, lineHeight: 1.65, color: P.muted, margin: '12px 0 0' }}>{a}</p>
+    </details>
+  );
+}
+
 // ── Main ────────────────────────────────────────────────────────────────────
+// Links shared by the desktop nav row and the mobile sheet, so the two can
+// never drift apart.
+const NAV_LINKS = [
+  { label: 'Features',    hash: '#features' },
+  { label: 'Templates',   to: '/templates' },
+  { label: 'Calculators', to: '/tools' },
+  { label: 'Learn',       to: '/learn' },
+  { label: 'Pricing',     hash: '#pricing', accent: true },
+  { label: 'Contact',     hash: '#contact' },
+];
+
 export default function LandingPage() {
   const mob = useIsMobile(640);   // phone
   const tab = useIsMobile(860);   // tablet/collapse-2col
+  const [menuOpen, setMenuOpen] = React.useState(false);
 
   const sp = mob ? '20px' : '40px';          // side padding
   const vp = mob ? '72px' : '140px';         // vertical rhythm between sections
+
+  // Close the mobile sheet if the viewport grows back to desktop, otherwise it
+  // stays mounted invisibly and traps focus.
+  React.useEffect(() => { if (!mob) setMenuOpen(false); }, [mob]);
+
+  // Lock body scroll while the sheet is open.
+  React.useEffect(() => {
+    if (!menuOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [menuOpen]);
 
   // Scrolls to the section named by the URL hash on landing (e.g. arriving
   // from /privacy via "/#contact") — React Router doesn't do this natively.
@@ -580,18 +641,58 @@ export default function LandingPage() {
         <div style={{ ...maxW, padding: `${mob ? 12 : 16}px ${sp}`, display: 'flex', alignItems: 'center', gap: mob ? 12 : 36 }}>
           <Logo size={mob ? 30 : 38} />
           <nav style={{ display: mob ? 'none' : 'flex', alignItems: 'center', gap: 22, flex: 1 }}>
-            <a href="#features" style={{ ...body, fontSize: 15, fontWeight: 500, color: P.ink2, textDecoration: 'none' }}>Features</a>
-            <Link to="/templates" style={{ ...body, fontSize: 15, fontWeight: 500, color: P.ink2, textDecoration: 'none' }}>Templates</Link>
-            <Link to="/tools"     style={{ ...body, fontSize: 15, fontWeight: 500, color: P.ink2, textDecoration: 'none' }}>Calculators</Link>
-            <Link to="/learn"     style={{ ...body, fontSize: 15, fontWeight: 500, color: P.ink2, textDecoration: 'none' }}>Learn</Link>
-            <a href="#pricing"  style={{ ...body, fontSize: 15, fontWeight: 600, color: P.accentDeep, textDecoration: 'none' }}>Pricing</a>
-            <a href="#contact"  style={{ ...body, fontSize: 15, fontWeight: 500, color: P.ink2, textDecoration: 'none' }}>Contact</a>
+            {NAV_LINKS.map(({ label, to, hash, accent }) => {
+              const st = { ...body, fontSize: 15, fontWeight: accent ? 600 : 500, color: accent ? P.accentDeep : P.ink2, textDecoration: 'none' };
+              return to
+                ? <Link key={label} to={to} style={st}>{label}</Link>
+                : <a key={label} href={hash} style={st}>{label}</a>;
+            })}
           </nav>
           <div style={{ display: 'flex', alignItems: 'center', gap: mob ? 8 : 14, marginLeft: 'auto' }}>
             {!mob && <Link to="/auth" style={{ ...body, fontSize: 15, fontWeight: 500, color: P.ink2, textDecoration: 'none', padding: '8px 12px' }}>Log in</Link>}
-            <Link to="/auth" style={{ ...body, fontSize: mob ? 13.5 : 15, fontWeight: 600, color: '#fff', background: P.ink, padding: mob ? '10px 18px' : '10px 22px', borderRadius: 999, textDecoration: 'none' }}>Get started</Link>
+            <Link to="/auth?mode=signup" onClick={() => capture('cta_click', { location: 'nav' })} style={{ ...body, fontSize: mob ? 13.5 : 15, fontWeight: 600, color: '#fff', background: P.ink, padding: mob ? '10px 18px' : '10px 22px', borderRadius: 999, textDecoration: 'none' }}>Get started</Link>
+            {mob && (
+              <button
+                type="button"
+                onClick={() => setMenuOpen(v => !v)}
+                aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={menuOpen}
+                aria-controls="mobile-menu"
+                style={{ background: 'none', border: `1px solid ${P.border}`, borderRadius: 10, padding: 9, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', color: P.ink, cursor: 'pointer' }}
+              >
+                {menuOpen ? <X size={20} /> : <Menu size={20} />}
+              </button>
+            )}
           </div>
         </div>
+
+        {/* Mobile menu sheet — the nav links above are display:none on phones,
+            so without this the whole site (Templates, Calculators, Learn,
+            Pricing, Contact) is unreachable from a phone. */}
+        {mob && menuOpen && (
+          <nav
+            id="mobile-menu"
+            style={{ borderTop: `1px solid ${P.borderFaint}`, background: '#fff', padding: `8px ${sp} 16px`, maxHeight: 'calc(100vh - 60px)', overflowY: 'auto' }}
+          >
+            {NAV_LINKS.map(({ label, to, hash, accent }) => {
+              const st = {
+                ...body, display: 'block', fontSize: 16, fontWeight: accent ? 600 : 500,
+                color: accent ? P.accentDeep : P.ink, textDecoration: 'none',
+                padding: '14px 2px', borderBottom: `1px solid ${P.borderFaint}`,
+              };
+              return to
+                ? <Link key={label} to={to} style={st} onClick={() => setMenuOpen(false)}>{label}</Link>
+                : <a key={label} href={hash} style={st} onClick={() => setMenuOpen(false)}>{label}</a>;
+            })}
+            <Link
+              to="/auth"
+              onClick={() => setMenuOpen(false)}
+              style={{ ...body, display: 'block', fontSize: 16, fontWeight: 500, color: P.ink, textDecoration: 'none', padding: '14px 2px' }}
+            >
+              Log in
+            </Link>
+          </nav>
+        )}
       </header>
 
       <main id="main-content">
@@ -602,21 +703,19 @@ export default function LandingPage() {
       <section style={{ background: 'linear-gradient(180deg, #F0FBF6 0%, #FFFFFF 46%)', position: 'relative' }}>
         <div style={{ ...maxW, padding: `${mob ? '72px' : '128px'} ${sp} 0`, textAlign: 'center' }}>
           <h1 style={{ ...disp, fontSize: mob ? 'clamp(34px, 9.5vw, 44px)' : 'clamp(42px, 4.9vw, 70px)', fontWeight: 800, lineHeight: 1.06, letterSpacing: '-0.035em', color: P.ink, margin: '0 auto', maxWidth: 1000 }}>
-            Finally understand your<br />
-            <span style={{ color: P.accentDeep }}>financial statements.</span>
+            One sentence in.<br />
+            <span style={{ color: P.accentDeep }}>A model out in 60s.</span>
           </h1>
           <p style={{ ...body, fontSize: mob ? 16 : 19, lineHeight: 1.65, color: P.muted, margin: `${mob ? 18 : 26}px auto 0`, maxWidth: 620 }}>
             Koala builds a fully-linked income statement, balance sheet, and cash flow in under 60 seconds. Then it explains every line in plain English.
           </p>
           <div style={{ display: 'flex', gap: 14, marginTop: mob ? 26 : 36, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <PillLink to="/auth" size={mob ? 'md' : 'lg'} onClick={() => capture('cta_click', { location: 'hero_primary' })}>
+            <PillLink to="/auth?mode=signup" size={mob ? 'md' : 'lg'} onClick={() => capture('cta_click', { location: 'hero_primary' })}>
               Build your model free <ArrowRight size={17} />
             </PillLink>
-            {!mob && (
-              <PillLink href="#how" tone="ghost" size="lg" onClick={() => capture('cta_click', { location: 'hero_secondary' })}>
-                See how it works
-              </PillLink>
-            )}
+            <PillLink href="#how" tone="ghost" size={mob ? 'md' : 'lg'} onClick={() => capture('cta_click', { location: 'hero_secondary' })}>
+              See how it works
+            </PillLink>
           </div>
           <div style={{ display: 'flex', gap: mob ? 14 : 26, marginTop: mob ? 20 : 26, justifyContent: 'center', flexWrap: 'wrap' }}>
             {['Under 60 seconds to first model', 'Every line explained', 'No credit card'].map((t) => (
@@ -628,9 +727,9 @@ export default function LandingPage() {
 
           {/* Product mock + the four key numbers, grouped as one unit. */}
           <div style={{ maxWidth: 880, margin: `${mob ? 40 : 68}px auto 0` }}>
-            {!mob && <DashboardMock />}
+            <DashboardMock mob={mob} />
             <div style={{
-              marginTop: mob ? 0 : 20,
+              marginTop: 20,
               background: P.bg, border: `1px solid ${P.border}`, borderRadius: 16, overflow: 'hidden',
               boxShadow: '0 1px 2px rgba(15,23,42,0.04), 0 24px 48px -30px rgba(15,23,42,0.18)',
               display: 'grid', gridTemplateColumns: mob ? '1fr 1fr' : 'repeat(4, 1fr)',
@@ -794,6 +893,7 @@ export default function LandingPage() {
                   'Income, balance sheet & cash flow statements',
                   'Multi-scenario analysis & industry benchmarks',
                   'Excel export & shareable investor links',
+                  `${FREE_AI_CREDITS} AI credits to try the assumption engine`,
                 ].map(f => (
                   <li key={f} style={{ display: 'flex', gap: 10, marginBottom: 12 }}>
                     <Check size={16} color={P.accentDeep} style={{ flexShrink: 0, marginTop: 2 }} />
@@ -801,7 +901,7 @@ export default function LandingPage() {
                   </li>
                 ))}
               </ul>
-              <PillLink to="/auth" tone="ghost" onClick={() => capture('cta_click', { location: 'pricing_free' })}>
+              <PillLink to="/auth?mode=signup" tone="ghost" onClick={() => capture('cta_click', { location: 'pricing_free' })}>
                 Get started free <ArrowRight size={16} />
               </PillLink>
             </div>
@@ -827,10 +927,25 @@ export default function LandingPage() {
                   </li>
                 ))}
               </ul>
-              <PillLink to="/auth" tone="inverse" onClick={() => capture('cta_click', { location: 'pricing_pro' })}>
+              <PillLink to="/auth?mode=signup" tone="inverse" onClick={() => capture('cta_click', { location: 'pricing_pro' })}>
                 Upgrade to Pro <Sparkles size={15} />
               </PillLink>
             </div>
+          </div>
+        </Reveal>
+      </section>
+
+      {/* FAQ — objection handling right before the final push, for a category
+          where "an AI touched my financials" is the first thing to reassure. */}
+      <section id="faq" style={{ padding: `0 ${sp} ${vp}` }}>
+        <Reveal style={{ ...maxW }}>
+          <div style={{ textAlign: 'center', marginBottom: mob ? 32 : 48 }}>
+            <h2 style={{ ...disp, fontSize: mob ? 'clamp(26px, 7vw, 32px)' : 'clamp(30px, 3.2vw, 44px)', fontWeight: 800, color: P.ink, margin: 0, letterSpacing: '-0.03em' }}>
+              Questions, answered.
+            </h2>
+          </div>
+          <div style={{ maxWidth: 720, margin: '0 auto' }}>
+            {FAQ_ITEMS.map(item => <FaqItem key={item.q} {...item} />)}
           </div>
         </Reveal>
       </section>
@@ -845,7 +960,7 @@ export default function LandingPage() {
           <p style={{ ...body, fontSize: mob ? 15 : 18, color: 'rgba(248,250,252,0.55)', maxWidth: 480, margin: '0 auto 36px', lineHeight: 1.65 }}>
             Build your first 3-statement model in under 60 seconds. No spreadsheet, no finance degree, no credit card.
           </p>
-          <PillLink to="/auth" tone="primary" size={mob ? 'md' : 'lg'} onClick={() => capture('cta_click', { location: 'final_cta' })}>
+          <PillLink to="/auth?mode=signup" tone="primary" size={mob ? 'md' : 'lg'} onClick={() => capture('cta_click', { location: 'final_cta' })}>
             Build your model free <ArrowRight size={17} />
           </PillLink>
           <div style={{ marginTop: 22, ...body, fontSize: 13.5, color: 'rgba(248,250,252,0.4)' }}>
@@ -863,6 +978,14 @@ export default function LandingPage() {
             <p style={{ ...body, fontSize: mob ? 15 : 16.5, color: 'rgba(248,250,252,0.55)', lineHeight: 1.65, maxWidth: 420 }}>
               Tell us what you’re building, report a bug, or suggest a feature. We read every message and usually reply within a day.
             </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 24 }}>
+              <a href="mailto:hello@koalastatements.com" style={{ display: 'inline-flex', alignItems: 'center', gap: 9, ...body, fontSize: 14.5, color: 'rgba(248,250,252,0.75)', textDecoration: 'none' }}>
+                <Mail size={16} color={P.accent} /> hello@koalastatements.com
+              </a>
+              <Link to="/learn" style={{ display: 'inline-flex', alignItems: 'center', gap: 9, ...body, fontSize: 14.5, color: 'rgba(248,250,252,0.75)', textDecoration: 'none' }}>
+                <BookOpen size={16} color={P.accent} /> Browse the free guides
+              </Link>
+            </div>
           </div>
           <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 20, padding: mob ? '24px 20px' : '32px 30px' }}>
             {/* minHeight reserves the form's footprint so lazy-hydration causes no layout shift */}
@@ -900,21 +1023,26 @@ export default function LandingPage() {
         @media (max-width: 640px) {
           header a, header button { min-height: 44px; display: inline-flex; align-items: center; }
         }
-        /* Marketing copy isn't editable content — disable the tap/click text
-           caret and selection highlight so nothing on this page looks like an
-           editable field. Form fields are exempt by spec, so the contact form
-           still works normally. */
-        .koala-page {
+        /* Text stays selectable. Blocking selection on marketing copy stops
+           people copying the price, the feature list or the contact details
+           into a Slack thread or an email — which is exactly the sharing you
+           want — and breaks assistive tech that relies on selection. Only the
+           decorative product mock opts out, since a stray drag there looks
+           like a broken table rather than a screenshot. */
+        .koala-mock {
           -webkit-user-select: none;
           user-select: none;
-          -webkit-touch-callout: none;
         }
-        .koala-page input,
-        .koala-page textarea {
-          -webkit-user-select: text;
-          user-select: text;
-          -webkit-touch-callout: default;
+        /* Horizontal scrollers inside the mock: no visible scrollbar chrome,
+           momentum scrolling on iOS. */
+        .koala-hscroll {
+          -webkit-overflow-scrolling: touch;
+          scrollbar-width: none;
         }
+        .koala-hscroll::-webkit-scrollbar { display: none; }
+        .koala-faq summary::-webkit-details-marker { display: none; }
+        .koala-faq summary::marker { content: ''; }
+        .koala-faq[open] .koala-faq-chev { transform: rotate(180deg); }
       `}</style>
     </div>
   );
