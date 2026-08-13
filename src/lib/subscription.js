@@ -94,11 +94,41 @@ async function authedFetch(path, body) {
   return json;
 }
 
+// ── Checkout prefetch ───────────────────────────────────────────────────────
+// Creating a checkout costs two sequential round trips on the server (verify
+// the Supabase session, then create the Lemon Squeezy checkout), so doing it
+// on click leaves the user staring at a dead button. Instead the pricing modal
+// starts the request when it opens and we reuse the in-flight promise, so by
+// the time anyone actually clicks, the URL is usually already here.
+//
+// The cache has to be invalidatable, not just memoized: the server bakes the
+// buyer's id and email into the checkout, and the webhook credits whichever
+// user_id it finds there. Reusing one account's checkout after a different
+// user signs in would pay their money into the first account — hence the
+// returnUrl key, the TTL, and clearCheckoutCache() on auth changes.
+let checkoutCache = null;   // { key, promise, createdAt }
+const CHECKOUT_TTL_MS = 10 * 60 * 1000;
+
+export function clearCheckoutCache() { checkoutCache = null; }
+
+export function prefetchCheckout() {
+  const key = window.location.origin + window.location.pathname;   // == returnUrl
+  const fresh = checkoutCache
+    && checkoutCache.key === key
+    && Date.now() - checkoutCache.createdAt < CHECKOUT_TTL_MS;
+  if (!fresh) {
+    // Drop the cache on failure so a retry issues a fresh request rather than
+    // replaying the same rejection forever.
+    const promise = authedFetch('/api/create-checkout-session', { returnUrl: key })
+      .catch(err => { checkoutCache = null; throw err; });
+    checkoutCache = { key, promise, createdAt: Date.now() };
+  }
+  return checkoutCache.promise;
+}
+
 // Kicks off Lemon Squeezy Checkout and redirects the browser.
 export async function startCheckout() {
-  const { url } = await authedFetch('/api/create-checkout-session', {
-    returnUrl: window.location.origin + window.location.pathname,
-  });
+  const { url } = await prefetchCheckout();
   if (url) window.location.assign(url);
 }
 

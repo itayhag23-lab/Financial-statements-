@@ -1,4 +1,4 @@
-const { billingConfigured, lsRequest, serviceClient, getAuthedUser } = require('./_lemonsqueezy');
+const { billingConfigured, lsRequest, getAuthedUser } = require('./_lemonsqueezy');
 
 // Creates a Lemon Squeezy checkout for a Koala Pro subscription and returns its
 // hosted-checkout URL. The client redirects the browser there; Lemon Squeezy
@@ -14,8 +14,12 @@ module.exports = async function handler(req, res) {
   const storeId = process.env.LEMONSQUEEZY_STORE_ID;
   if (!storeId) return res.status(500).json({ error: 'Billing is not configured yet (LEMONSQUEEZY_STORE_ID missing).' });
 
-  const admin = serviceClient();
-  if (!admin) return res.status(500).json({ error: 'Billing is not configured yet (SUPABASE_SERVICE_ROLE_KEY missing).' });
+  // The webhook, not this route, writes the subscription row — so we only need
+  // to confirm the service-role key exists (checkout would be unredeemable
+  // without it), not build a client we never query.
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    return res.status(500).json({ error: 'Billing is not configured yet (SUPABASE_SERVICE_ROLE_KEY missing).' });
+  }
 
   const user = await getAuthedUser(req);
   if (!user) return res.status(401).json({ error: 'Sign in required.' });
