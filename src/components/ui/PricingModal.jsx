@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom';
 import { X, Check, Sparkles, Loader2 } from 'lucide-react';
 import { C, FONTS } from '../../brand/theme';
@@ -13,6 +13,15 @@ export default function PricingModal({ open, onClose, reason, creditsLeft }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const ref = useDialog(open ? onClose : null, open);
+
+  // If the browser restores this page from bfcache (e.g. the user hit "back"
+  // after starting checkout), the "busy" state from before navigating away
+  // survives with it and leaves the button stuck on "Redirecting…" forever.
+  useEffect(() => {
+    const onPageShow = (e) => { if (e.persisted) setBusy(false); };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
   if (!open) return null;
 
