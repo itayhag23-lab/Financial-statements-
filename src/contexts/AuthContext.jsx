@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { isSupabaseConfigured, getSupabase } from '../lib/supabase';
 import { capture, identify, reset as analyticsReset, page } from '../lib/analytics';
+import { clearCheckoutCache } from '../lib/subscription';
 
 const AuthCtx = createContext(null);
 
@@ -37,6 +38,10 @@ export function AuthProvider({ children }) {
       const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
         const u = session?.user ?? null;
         setUser(u);
+        // A prefetched checkout has the previous user's id and email baked in
+        // server-side, and the billing webhook credits whoever it names — so it
+        // must never outlive the session that created it.
+        clearCheckoutCache();
         if (u) identify(u.id, { email: u.email });
         if (event === 'SIGNED_OUT') analyticsReset();
       });

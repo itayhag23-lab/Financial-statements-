@@ -1,18 +1,44 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom';
 import { X, Check, Sparkles, Loader2 } from 'lucide-react';
 import { C, FONTS } from '../../brand/theme';
 import { useDialog } from '../../lib/useDialog';
-import { PRICING, PRO_FEATURES, FREE_AI_CREDITS, startCheckout } from '../../lib/subscription';
+import { PRICING, PRO_FEATURES, FREE_AI_CREDITS, startCheckout, prefetchCheckout, clearCheckoutCache } from '../../lib/subscription';
 
 // Upgrade-to-Pro modal. Opened when a free user runs out of AI credits (or from
 // an explicit "Upgrade" entry). Single monthly plan, feature list, and a CTA
-// that kicks off Stripe Checkout. Dependency-free, inline styles, CSP-clean.
+// that kicks off Lemon Squeezy Checkout. Dependency-free, inline styles,
+// CSP-clean.
 
 export default function PricingModal({ open, onClose, reason, creditsLeft }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const ref = useDialog(open ? onClose : null, open);
+
+  // Warm the checkout while the user reads the price and feature list, so the
+  // click itself is a redirect rather than a two-round-trip wait. Speculative,
+  // so failures are ignored here — the click re-requests and surfaces the error.
+  useEffect(() => { if (open) prefetchCheckout().catch(() => {}); }, [open]);
+
+  // The parent keeps this component mounted and only toggles `open`, so state
+  // survives a close. Without this, one failed or abandoned attempt leaves the
+  // button disabled forever.
+  useEffect(() => { if (open) { setBusy(false); setErr(null); } }, [open]);
+
+  // Coming back from Lemon Squeezy via the browser's Back button restores this
+  // page from bfcache with `busy` still true — the button would stay dead. (If
+  // bfcache is skipped the page reloads and state resets on its own.)
+  // visibilitychange is the idempotent catch-all for a return we didn't see.
+  useEffect(() => {
+    const onShow = (e) => { if (e.persisted) { setBusy(false); clearCheckoutCache(); } };
+    const onVis = () => { if (document.visibilityState === 'visible') setBusy(false); };
+    window.addEventListener('pageshow', onShow);
+    document.addEventListener('visibilitychange', onVis);
+    return () => {
+      window.removeEventListener('pageshow', onShow);
+      document.removeEventListener('visibilitychange', onVis);
+    };
+  }, []);
 
   if (!open) return null;
 
@@ -83,7 +109,7 @@ export default function PricingModal({ open, onClose, reason, creditsLeft }) {
             disabled={busy}
             style={{ width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, fontFamily: FONTS.body, fontSize: 15, fontWeight: 700, color: C.ink, background: C.gold, border: `1px solid ${C.gold}`, borderRadius: 10, padding: '12px 18px', cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.7 : 1 }}
           >
-            {busy ? <><Loader2 size={16} className="koala-spin" /> Redirecting…</> : <>Upgrade to Pro <Sparkles size={15} /></>}
+            Upgrade to Pro {busy ? <Loader2 size={15} className="koala-spin" /> : <Sparkles size={15} />}
           </button>
           <div style={{ fontFamily: FONTS.body, fontSize: 11.5, color: C.muted, textAlign: 'center', marginTop: 10 }}>
             Secure checkout via Lemon Squeezy · Cancel anytime
