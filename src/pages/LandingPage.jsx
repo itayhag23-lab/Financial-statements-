@@ -737,18 +737,15 @@ export default function LandingPage() {
       <section style={{ background: 'linear-gradient(180deg, #F0FBF6 0%, #FFFFFF 46%)', position: 'relative' }}>
         <div style={{ ...maxW, padding: `${mob ? '72px' : '128px'} ${sp} 0`, textAlign: 'center' }}>
           <h1 style={{ ...disp, fontSize: mob ? 'clamp(30px, 8.2vw, 38px)' : 'clamp(42px, 4.9vw, 70px)', fontWeight: 800, lineHeight: mob ? 1.12 : 1.06, letterSpacing: '-0.035em', color: P.ink, margin: '0 auto', maxWidth: 1000, textWrap: 'balance' }}>
-            {/* The hard break sets the two-line rhythm on desktop. On a phone
-                the first line no longer fits, and forcing it strands "model"
-                alone — so the phone lets it reflow and balance instead. */}
-            The 3-statement model{mob ? ' ' : <br />}
-            <span style={{ color: P.accentDeep }}>investors ask for — in 60 seconds.</span>
+            Got a business idea?<br />
+            <span style={{ color: P.accentDeep }}>See if it makes you rich — or broke.</span>
           </h1>
           <p style={{ ...body, fontSize: mob ? 16 : 19, lineHeight: 1.65, color: P.muted, margin: `${mob ? 18 : 26}px auto 0`, maxWidth: 620 }}>
-            Describe your business in plain English. Koala builds it, links it, stress-tests it across three scenarios, and explains every number back to you.
+            Describe it in one sentence. Koala builds the full financial model and shows you exactly where it succeeds — or where it runs out of cash.
           </p>
           <div style={{ display: 'flex', gap: 14, marginTop: mob ? 26 : 36, justifyContent: 'center', flexWrap: 'wrap' }}>
             <PillLink to="/auth?mode=signup" size={mob ? 'md' : 'lg'} onClick={() => capture('cta_click', { location: 'hero_primary' })}>
-              Build your model free <ArrowRight size={17} />
+              Test my idea free <ArrowRight size={17} />
             </PillLink>
             <PillLink href="#how" tone="ghost" size={mob ? 'md' : 'lg'} onClick={() => capture('cta_click', { location: 'hero_secondary' })}>
               See how it works
