@@ -6,6 +6,7 @@ import {
   FileSpreadsheet, Upload,
   GraduationCap, TrendingUp, Scale, Droplets,
   Menu, X, Mail, BookOpen, ChevronDown,
+  ShieldCheck, Lock, EyeOff, Trash2,
 } from 'lucide-react';
 import { FONTS } from '../brand/theme';
 import { Logo } from '../brand/Logo';
@@ -15,7 +16,6 @@ import { capture } from '../lib/analytics';
 // paint. Split it out so the landing page's initial JS is that much lighter on
 // mobile; it hydrates in when the user scrolls near it.
 const ContactForm = React.lazy(() => import('../components/ContactForm'));
-import { PRICING, PRO_FEATURES, FREE_AI_CREDITS } from '../lib/subscription';
 
 // Detects viewport width for truly responsive inline styles.
 // Starts as `false` (desktop) so the first client render matches the
@@ -554,8 +554,8 @@ function FeatureCard({ title, body: text, tag, visual, mob }) {
 // ── FAQ — the objections most likely to stall a signup for a product that
 // asks people to hand over their financials to an AI. ──────────────────────
 const FAQ_ITEMS = [
-  { q: 'Is my financial data private?',
-    a: 'Yes. Your models are encrypted in transit and at rest, tied to your account, and never used to train AI models or shared with anyone else. You can delete your data at any time from account settings.' },
+  { q: 'How much does Koala cost?',
+    a: 'Building, saving, sharing and exporting models is free forever — unlimited models, all three statements, scenarios, benchmarks and Excel export, with no credit card. Koala Pro ($9/month, cancel anytime) only adds unlimited AI: you start with free AI credits to try the assumption engine first.' },
   { q: "Is the AI's output accurate?",
     a: "The AI seeds your model with sector-calibrated assumptions based on the business description you give it, not a guess pulled from thin air. It's a fast, reasonable starting point, not a substitute for your own judgment: every number is fully editable, and the model stays a normal spreadsheet-style model underneath." },
   { q: 'Can I edit assumptions the AI got wrong?',
@@ -576,7 +576,41 @@ function FaqItem({ q, a }) {
   );
 }
 
-// ── Main ────────────────────────────────────────────────────────────────────
+// Mid-page conversion break. The page used to run hero \u2192 features \u2192 how it
+// works \u2192 learn with no way in, so a visitor who was sold halfway down had to
+// scroll back to the nav. Each major section now ends with one of these.
+function SectionCTA({ label, location, note, mob, tone = 'primary' }) {
+  return (
+    <Reveal delay={160} style={{ textAlign: 'center', marginTop: mob ? 40 : 60 }}>
+      <PillLink to="/auth?mode=signup" tone={tone} size={mob ? 'md' : 'lg'} onClick={() => capture('cta_click', { location })}>
+        {label} <ArrowRight size={17} />
+      </PillLink>
+      {note && (
+        <div style={{ marginTop: 14, ...body, fontSize: 13.5, color: P.muted }}>{note}</div>
+      )}
+    </Reveal>
+  );
+}
+
+// ── Security ─ the objection that actually stalls a signup here is not price,
+// it is "am I handing my company's most sensitive numbers to an AI?". Every
+// claim below is backed by the implementation: row-level security in
+// supabase-setup.sql, the TLS/HSTS headers in vercel.json, the cascading
+// account deletion in api/delete-account.js, and the 90-day share expiry.
+// Deliberately no absolute "only you can ever see this" claim — a share link
+// is readable by anyone holding the id, which is the point of sharing.
+const SECURITY_POINTS = [
+  { icon: Lock, title: 'Isolated per account',
+    body: 'Row-level security in the database means no other user can read your models — not through the app, not through a direct API call.' },
+  { icon: ShieldCheck, title: 'Encrypted end to end',
+    body: 'Encrypted in transit over TLS and at rest. Authentication is handled by Supabase, which is SOC 2 Type II certified.' },
+  { icon: EyeOff, title: 'Never used to train AI',
+    body: 'Your model content is never used to train AI models, never sold, and never shared. It is your data, not our training set.' },
+  { icon: Trash2, title: 'Yours to delete',
+    body: 'Delete your account and every model and share link goes with it. Share links you create expire automatically after 90 days.' },
+];
+
+// ── Main ─────────────────────────────────────────────────────────────────
 // Links shared by the desktop nav row and the mobile sheet, so the two can
 // never drift apart.
 const NAV_LINKS = [
@@ -584,7 +618,7 @@ const NAV_LINKS = [
   { label: 'Templates',   to: '/templates' },
   { label: 'Calculators', to: '/tools' },
   { label: 'Learn',       to: '/learn' },
-  { label: 'Pricing',     hash: '#pricing', accent: true },
+  { label: 'Security',    hash: '#security' },
   { label: 'Contact',     hash: '#contact' },
 ];
 
@@ -702,12 +736,15 @@ export default function LandingPage() {
           so the mock never reads as a context-less rectangle. */}
       <section style={{ background: 'linear-gradient(180deg, #F0FBF6 0%, #FFFFFF 46%)', position: 'relative' }}>
         <div style={{ ...maxW, padding: `${mob ? '72px' : '128px'} ${sp} 0`, textAlign: 'center' }}>
-          <h1 style={{ ...disp, fontSize: mob ? 'clamp(34px, 9.5vw, 44px)' : 'clamp(42px, 4.9vw, 70px)', fontWeight: 800, lineHeight: 1.06, letterSpacing: '-0.035em', color: P.ink, margin: '0 auto', maxWidth: 1000 }}>
-            One sentence in.<br />
-            <span style={{ color: P.accentDeep }}>A model out in 60s.</span>
+          <h1 style={{ ...disp, fontSize: mob ? 'clamp(30px, 8.2vw, 38px)' : 'clamp(42px, 4.9vw, 70px)', fontWeight: 800, lineHeight: mob ? 1.12 : 1.06, letterSpacing: '-0.035em', color: P.ink, margin: '0 auto', maxWidth: 1000, textWrap: 'balance' }}>
+            {/* The hard break sets the two-line rhythm on desktop. On a phone
+                the first line no longer fits, and forcing it strands "model"
+                alone — so the phone lets it reflow and balance instead. */}
+            The 3-statement model{mob ? ' ' : <br />}
+            <span style={{ color: P.accentDeep }}>investors ask for — in 60 seconds.</span>
           </h1>
           <p style={{ ...body, fontSize: mob ? 16 : 19, lineHeight: 1.65, color: P.muted, margin: `${mob ? 18 : 26}px auto 0`, maxWidth: 620 }}>
-            Koala builds a fully-linked income statement, balance sheet, and cash flow in under 60 seconds. Then it explains every line in plain English.
+            Describe your business in plain English. Koala builds it, links it, stress-tests it across three scenarios, and explains every number back to you.
           </p>
           <div style={{ display: 'flex', gap: 14, marginTop: mob ? 26 : 36, justifyContent: 'center', flexWrap: 'wrap' }}>
             <PillLink to="/auth?mode=signup" size={mob ? 'md' : 'lg'} onClick={() => capture('cta_click', { location: 'hero_primary' })}>
@@ -780,6 +817,7 @@ export default function LandingPage() {
           <Reveal delay={120} style={{ display: 'grid', gridTemplateColumns: mob ? '1fr' : 'repeat(3, 1fr)', gap: mob ? 16 : 24 }}>
             {FEATURES.map((f) => <FeatureCard key={f.title} {...f} mob={mob} />)}
           </Reveal>
+          <SectionCTA label="Build your model free" location="features_cta" note="No credit card required" mob={mob} />
         </div>
       </section>
 
@@ -807,6 +845,7 @@ export default function LandingPage() {
               </div>
             ))}
           </Reveal>
+          <SectionCTA label="Start with step one" location="how_cta" mob={mob} />
         </div>
       </section>
 
@@ -864,75 +903,50 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* FREE — tinted rounded panel, the page's single color moment. */}
-      <section id="pricing" style={{ padding: `${vp} ${sp}` }}>
-        <Reveal style={{ ...maxW }}>
-          <div style={{ textAlign: 'center', marginBottom: mob ? 36 : 56 }}>
-            <div style={{ ...body, fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: P.accentDeep, marginBottom: 16 }}>Pricing</div>
-            <h2 style={{ ...disp, fontSize: mob ? 'clamp(28px, 7.5vw, 34px)' : 'clamp(34px, 3.8vw, 52px)', fontWeight: 800, color: P.ink, margin: '0 0 16px', letterSpacing: '-0.03em' }}>
-              Free to build. Pay only for AI.
+      {/* SECURITY — replaces the old plan-comparison table. Asking a founder
+          to weigh $0 against $9 before they trust you with their P&L is the
+          wrong question at this point in the page; "is my data safe" is the
+          right one. Price now lives in the FAQ below. */}
+      <section id="security" style={{ background: P.bgSoft, padding: `${vp} 0`, marginTop: mob ? 72 : 140 }}>
+        <div style={{ ...maxW, padding: `0 ${sp}` }}>
+          <Reveal style={{ maxWidth: 720, margin: `0 auto ${mob ? '36px' : '56px'}`, textAlign: 'center' }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 7, ...body, fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: P.accentDeep, marginBottom: 16 }}>
+              <ShieldCheck size={16} /> Security &amp; privacy
+            </div>
+            <h2 style={{ ...disp, fontSize: mob ? 'clamp(26px, 7vw, 32px)' : 'clamp(32px, 3.6vw, 48px)', fontWeight: 800, color: P.ink, margin: '0 0 16px', letterSpacing: '-0.03em', lineHeight: 1.12 }}>
+              Your financials stay yours.
             </h2>
-            <p style={{ ...body, fontSize: mob ? 15 : 17, color: P.ink2, lineHeight: 1.65, maxWidth: 560, margin: '0 auto' }}>
-              Every model, statement, scenario and export is free forever. Koala Pro just adds unlimited AI.
+            <p style={{ ...body, fontSize: mob ? 15 : 17, color: P.muted, lineHeight: 1.65, maxWidth: 560, margin: '0 auto' }}>
+              You’re handing over the most sensitive numbers your company has. Here is exactly what happens to them.
             </p>
-          </div>
+          </Reveal>
 
-          <div style={{ display: 'grid', gridTemplateColumns: mob ? '1fr' : 'repeat(2, 1fr)', gap: mob ? 20 : 28, maxWidth: 880, margin: '0 auto' }}>
+          <Reveal delay={100} style={{ display: 'grid', gridTemplateColumns: mob ? '1fr' : 'repeat(2, 1fr)', gap: mob ? 16 : 24, maxWidth: 920, margin: '0 auto' }}>
+            {SECURITY_POINTS.map(({ icon: Icon, title, body: text }) => (
+              <div key={title} style={{ display: 'flex', gap: 16, background: P.bg, border: `1px solid ${P.border}`, borderRadius: 18, padding: mob ? '22px' : '26px 28px' }}>
+                <div style={{ width: 40, height: 40, borderRadius: 11, background: P.accentSoft, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Icon size={19} color={P.accentDeep} />
+                </div>
+                <div>
+                  <h3 style={{ ...disp, fontSize: 17, fontWeight: 700, color: P.ink, margin: '0 0 7px', letterSpacing: '-0.015em' }}>{title}</h3>
+                  <p style={{ ...body, fontSize: 14.5, lineHeight: 1.6, color: P.muted, margin: 0 }}>{text}</p>
+                </div>
+              </div>
+            ))}
+          </Reveal>
 
-            {/* Free plan */}
-            <div style={{ background: P.bg, border: `1px solid ${P.border}`, borderRadius: 24, padding: mob ? '32px 26px' : '40px 36px' }}>
-              <h3 style={{ ...disp, fontSize: 20, fontWeight: 700, color: P.ink, margin: '0 0 6px', letterSpacing: '-0.01em' }}>Free</h3>
-              <p style={{ ...body, fontSize: 13.5, color: P.muted, margin: '0 0 20px' }}>For building and sharing models</p>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 24 }}>
-                <span style={{ ...disp, fontSize: 40, fontWeight: 800, color: P.ink, letterSpacing: '-0.02em' }}>$0</span>
-                <span style={{ ...body, fontSize: 14, color: P.muted }}>forever</span>
-              </div>
-              <ul style={{ listStyle: 'none', margin: '0 0 28px', padding: 0 }}>
-                {[
-                  'Unlimited financial models',
-                  'Income, balance sheet & cash flow statements',
-                  'Multi-scenario analysis & industry benchmarks',
-                  'Excel export & shareable investor links',
-                  `${FREE_AI_CREDITS} AI credits to try the assumption engine`,
-                ].map(f => (
-                  <li key={f} style={{ display: 'flex', gap: 10, marginBottom: 12 }}>
-                    <Check size={16} color={P.accentDeep} style={{ flexShrink: 0, marginTop: 2 }} />
-                    <span style={{ ...body, fontSize: 14, lineHeight: 1.55, color: P.ink2 }}>{f}</span>
-                  </li>
-                ))}
-              </ul>
-              <PillLink to="/auth?mode=signup" tone="ghost" onClick={() => capture('cta_click', { location: 'pricing_free' })}>
-                Get started free <ArrowRight size={16} />
-              </PillLink>
-            </div>
+          <SectionCTA label="Build your model free" location="security_cta" mob={mob} />
 
-            {/* Pro plan */}
-            <div style={{ background: P.dark, borderRadius: 24, padding: mob ? '32px 26px' : '40px 36px', position: 'relative', overflow: 'hidden' }}>
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, ...body, fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#0F172A', background: P.accent, borderRadius: 999, padding: '5px 12px', marginBottom: 14 }}>
-                <Sparkles size={12} /> Koala Pro
-              </div>
-              <p style={{ ...body, fontSize: 13.5, color: 'rgba(248,250,252,0.5)', margin: '0 0 20px' }}>For unlimited AI-assisted modeling</p>
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 6, marginBottom: 4 }}>
-                <span style={{ ...disp, fontSize: 40, fontWeight: 800, color: '#F8FAFC', letterSpacing: '-0.02em' }}>{PRICING.symbol}{PRICING.monthly.amount}</span>
-                <span style={{ ...body, fontSize: 14, color: 'rgba(248,250,252,0.5)' }}>/{PRICING.monthly.per}</span>
-              </div>
-              <div style={{ ...body, fontSize: 13, color: 'rgba(248,250,252,0.45)', marginBottom: 24 }}>
-                Billed monthly · cancel anytime
-              </div>
-              <ul style={{ listStyle: 'none', margin: '0 0 28px', padding: 0 }}>
-                {PRO_FEATURES.map(f => (
-                  <li key={f} style={{ display: 'flex', gap: 10, marginBottom: 12 }}>
-                    <Check size={16} color={P.accent} style={{ flexShrink: 0, marginTop: 2 }} />
-                    <span style={{ ...body, fontSize: 14, lineHeight: 1.55, color: 'rgba(248,250,252,0.75)' }}>{f}</span>
-                  </li>
-                ))}
-              </ul>
-              <PillLink to="/auth?mode=signup" tone="inverse" onClick={() => capture('cta_click', { location: 'pricing_pro' })}>
-                Upgrade to Pro <Sparkles size={15} />
-              </PillLink>
-            </div>
-          </div>
-        </Reveal>
+          <Reveal delay={200} style={{ textAlign: 'center', marginTop: 18 }}>
+            <Link
+              to="/privacy"
+              onClick={() => capture('cta_click', { location: 'security_privacy' })}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: 6, ...body, fontSize: 14.5, fontWeight: 600, color: P.accentDeep, textDecoration: 'none' }}
+            >
+              Read the full privacy policy <ArrowRight size={15} />
+            </Link>
+          </Reveal>
+        </div>
       </section>
 
       {/* FAQ — objection handling right before the final push, for a category
@@ -997,6 +1011,18 @@ export default function LandingPage() {
 
         {/* FOOTER */}
         <footer>
+          <div style={{ ...maxW, padding: `0 ${sp} 32px`, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
+            <PillLink to="/auth?mode=signup" tone="inverse" onClick={() => capture('cta_click', { location: 'footer_cta' })}>
+              Get started free <ArrowRight size={16} />
+            </PillLink>
+            <Link
+              to="/auth"
+              onClick={() => capture('cta_click', { location: 'footer_login' })}
+              style={{ ...body, fontSize: 15, fontWeight: 600, color: 'rgba(248,250,252,0.75)', textDecoration: 'none' }}
+            >
+              Log in
+            </Link>
+          </div>
           <div style={{ ...maxW, padding: `28px ${sp} 36px`, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
               <img src="/koala-mascot-160.png" alt="" width={44} height={44} loading="lazy" decoding="async" style={{ display: 'block', objectFit: 'contain' }} />
